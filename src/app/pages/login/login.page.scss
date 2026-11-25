@@ -1,0 +1,215 @@
+:host {
+  position: fixed;
+  inset: 0;
+}
+
+.fundo {
+  min-height: 100%;
+  height: 100%;
+  overflow-y: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background: linear-gradient(180deg, #e8f4ec 0%, #f6f8f7 60%);
+  font-family: var(--ion-font-family, Roboto, system-ui, sans-serif);
+}
+
+.caixa {
+  width: 100%;
+  max-width: 360px;
+  background: #fff;
+  border: 1px solid #dfe7e1;
+  border-radius: 16px;
+  padding: 28px 22px 22px;
+  box-shadow: 0 8px 28px rgba(20, 60, 35, 0.08);
+  text-align: center;
+  color: #1d2a22;
+}
+
+.logo {
+  width: 56px;
+  height: auto;
+}
+
+h1 {
+  margin: 8px 0 4px;
+  font-size: 1.5rem;
+  letter-spacing: 1px;
+}
+
+.sub {
+  margin: 0 0 18px;
+  color: #5d6b62;
+  font-size: 0.95rem;
+}
+
+.pequeno {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+}
+
+.sucesso {
+  background: #e3f3e9;
+  color: #1f8a4c;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 0.9rem;
+  margin: 0 0 14px;
+}
+
+.aviso {
+  background: #fff3e0;
+  color: #b35a00;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 0.9rem;
+  margin: 0 0 14px;
+}
+
+form {
+  display: grid;
+  gap: 14px;
+  text-align: left;
+}
+
+label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #44524a;
+}
+
+input {
+  width: 100%;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: normal;
+  padding: 11px 12px;
+  border: 1px solid #cfd8d2;
+  border-radius: 10px;
+  background: #fafcfb;
+  color: #1d2a22;
+  outline: none;
+}
+
+input.invalido {
+  border-color: #c0392b;
+}
+
+input:focus {
+  border-color: #1f8a4c;
+  box-shadow: 0 0 0 3px rgba(31, 138, 76, 0.15);
+}
+
+.senha {
+  position: relative;
+  display: block;
+}
+
+.senha input {
+  padding-right: 84px;
+}
+
+.ver {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: #1f8a4c;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 6px 8px;
+  cursor: pointer;
+}
+
+.erro {
+  margin: 0;
+  font-weight: normal;
+  color: #c0392b;
+  font-size: 0.9rem;
+}
+
+.entrar {
+  margin-top: 4px;
+  width: 100%;
+  border: 0;
+  border-radius: 10px;
+  padding: 13px;
+  font-size: 1rem;
+  font-weight: 700;
+  background: #1f8a4c;
+  color: #fff;
+  cursor: pointer;
+}
+
+.entrar:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.link {
+  margin-top: 16px;
+  border: 0;
+  background: transparent;
+  color: #1f63b5;
+  font-size: 0.9rem;
+  cursor: pointer;
+  padding: 6px;
+}
+
+.link:disabled {
+  color: #5d6b62;
+}
+
+.fazendas {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 6px;
+  display: grid;
+  gap: 8px;
+  text-align: left;
+}
+
+.fazendas button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #dfe7e1;
+  border-radius: 10px;
+  background: #fafcfb;
+  padding: 12px 14px;
+  font: inherit;
+  color: #1d2a22;
+  cursor: pointer;
+}
+
+.fazendas button:active {
+  background: #eef5f0;
+}
+
+.ponto {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #c0392b;
+  flex: none;
+}
+
+.ponto.on {
+  background: #1f8a4c;
+}
+
+.nome {
+  flex: 1;
+  font-weight: 600;
+}
+
+.situacao {
+  font-size: 0.8rem;
+  color: #5d6b62;
+}
