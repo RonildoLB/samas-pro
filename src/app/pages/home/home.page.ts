@@ -3,9 +3,8 @@ import { Component, OnInit, OnDestroy, ChangeDetectorRef, Inject, NgZone, PLATFO
 import { isPlatformBrowser } from '@angular/common';
 import { EspService, NodeStatus, SchedulingRaw } from '../../services/esp.service';
 import { NodeVisibilityService } from '../../services/node-visibility.service';
-import { ModoService, Modo, FazendaResumo, mensagemDeErro } from '../../services/modo.service';
 import { FormsModule } from '@angular/forms';
-import { timer, Subscription, of, timeout, TimeoutError, combineLatest } from 'rxjs';
+import { timer, Subscription, of, timeout, TimeoutError } from 'rxjs';
 import { switchMap, catchError } from 'rxjs/operators';
 import { settingsOutline, close, trashOutline } from 'ionicons/icons';
 import { NgxColorsComponent, NgxColorsTriggerDirective } from 'ngx-colors';
@@ -125,9 +124,6 @@ export class HomePage implements OnInit, OnDestroy {
   private adicionadosPendentes = new Map<string, AgendamentoPar[]>();
   private removidosPendentes = new Map<string, Set<number>>();
   private quantidadeValvulasPorNo = new Map<number, number>();
-  private modoSubscription?: Subscription;
-  private modoAnterior: Modo | null = null;
-  private fazendaAnterior: number | null = null;
 
   constructor(
     private esp: EspService,
@@ -135,7 +131,6 @@ export class HomePage implements OnInit, OnDestroy {
     private cdr: ChangeDetectorRef,
     private ngZone: NgZone,
     private toastController: ToastController,
-    public modo: ModoService,
     @Inject(PLATFORM_ID) private platformId: Object
   ) {
     this.isBrowser = isPlatformBrowser(this.platformId);
@@ -156,93 +151,8 @@ export class HomePage implements OnInit, OnDestroy {
     return this.valvulas.filter(valvula => this.nodeVisibility.isNodeVisible(valvula.id));
   }
 
-  // --- Acesso remoto (ver services/modo.service.ts) ---
-
-  get remoto(): boolean {
-    return this.modo.remoto;
-  }
-
-  get offline(): boolean {
-    return this.modo.modo === 'offline';
-  }
-
-  get somenteLeitura(): boolean {
-    return !this.modo.podeComandar;
-  }
-
-  // Texto do aviso no topo da tela (null = sem aviso)
-  get avisoRemoto(): string | null {
-    if (this.modo.modo !== 'offline') {
-      return this.remoto && this.somenteLeitura ? 'Seu acesso a esta fazenda é só leitura.' : null;
-    }
-    if (this.modo.semServidor) {
-      return 'Sem conexão com o servidor. Verifique a internet do celular.';
-    }
-    const s = this.modo.segundosSemContato();
-    const quando = s === null ? '' : s < 3600 ? ` há ${Math.max(1, Math.round(s / 60))} min` : ` há ${Math.round(s / 3600)} h`;
-    return `O sistema da fazenda está sem internet${quando ? ' (visto' + quando + ')' : ''}. ` +
-      'Ligar e desligar estão bloqueados. Agendamentos ficam na fila e são aplicados quando ele voltar.';
-  }
-
-  // Trocou de fazenda, ou passou do local para o remoto (ou o contrário):
-  // a lista de válvulas e os provisórios da tela anterior não valem mais.
-  private aoMudarModo(modo: Modo, fazenda: FazendaResumo | null) {
-    const tipo = (m: Modo | null) => (m === 'online' || m === 'offline') ? 'remoto' : m;
-    const fazendaId = fazenda?.id ?? null;
-    const mudouTipo = tipo(modo) !== tipo(this.modoAnterior);
-    const mudouFazenda = fazendaId !== this.fazendaAnterior;
-    this.modoAnterior = modo;
-    this.fazendaAnterior = fazendaId;
-    if (!mudouTipo && !mudouFazenda) return;
-
-    this.valvulas = [];
-    this.connected = false;
-    this.statusConfirmouNosAtivos = false;
-    this.adicionadosPendentes.clear();
-    this.removidosPendentes.clear();
-    this.nodeVisibility.setNodes([]);
-    this.cdr.detectChanges();
-  }
-
-  // Agendamentos que estão na fila da API (feitos offline, ou ainda não
-  // buscados pelo root) aparecem como pendentes, mesmo depois de reabrir o app.
-  private incorporarPendentesRemotos() {
-    if (!this.remoto) return;
-    for (const c of this.modo.pendentes) {
-      const p = c.params;
-      if (c.tipo === 'program_add') {
-        const canal = p['canal'] as Canal;
-        const chave = chaveCanal(p['no'], canal);
-        const lista = this.adicionadosPendentes.get(chave) ?? [];
-        const sid = p['sid'];
-        if (lista.some(x => x.idLigar === sid || x.idDesligar === sid)) continue;
-        if (p['dir'] === 1) {
-          const metade = lista.find(x => x.idLigar === undefined && x.idDesligar !== undefined);
-          if (metade) Object.assign(metade, { idLigar: sid, hrLigar: p['hr'], minLigar: p['min'] });
-          else lista.push({ idLigar: sid, hrLigar: p['hr'], minLigar: p['min'] });
-        } else {
-          const metade = lista.find(x => x.idDesligar === undefined && x.idLigar !== undefined);
-          if (metade) Object.assign(metade, { idDesligar: sid, hrDesligar: p['hr'], minDesligar: p['min'] });
-          else lista.push({ idDesligar: sid, hrDesligar: p['hr'], minDesligar: p['min'] });
-        }
-        this.adicionadosPendentes.set(chave, lista);
-      } else if (c.tipo === 'program_delete') {
-        // o comando de exclusão não diz o canal: marca o id em todos os canais do poste
-        for (const canal of CANAIS) {
-          const chave = chaveCanal(p['no'], canal);
-          const marcados = this.removidosPendentes.get(chave) ?? new Set<number>();
-          marcados.add(p['sid']);
-          this.removidosPendentes.set(chave, marcados);
-        }
-      }
-    }
-  }
-
   ngOnInit() {
     this.hostEsp = this.esp.getHost();
-
-    this.modoSubscription = combineLatest([this.modo.modo$, this.modo.fazenda$])
-      .subscribe(([m, f]) => this.aoMudarModo(m, f));
 
     this.statusSubscription = timer(0, INTERVALO_STATUS_MS)
       .pipe(
@@ -267,7 +177,6 @@ export class HomePage implements OnInit, OnDestroy {
         // estão acordados. Só considera confirmado se a lista realmente
         // trouxer pelo menos um nó reportado.
         this.statusConfirmouNosAtivos = Array.isArray(resp) && resp.length > 0;
-        this.incorporarPendentesRemotos();
         this.atualizarValvulas(resp);
       });
 
@@ -283,7 +192,6 @@ export class HomePage implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
-    this.modoSubscription?.unsubscribe();
     this.statusSubscription?.unsubscribe();
     this.relogioSubscription?.unsubscribe();
   }
@@ -505,9 +413,8 @@ export class HomePage implements OnInit, OnDestroy {
       this.cdr.detectChanges();
     };
 
-    // Local: o root responde em ate ~3 s. Remoto: API -> root -> no -> resultado.
     this.esp.pulseMotor(direcao, valvula.id, canal).pipe(
-      timeout(this.esp.tempoLimitePulsoMs())
+      timeout(5000)
     ).subscribe({
       next: (resp) => {
         console.log(`Motor acionado: no ${valvula.id} canal ${canal} dir ${direcao}`, resp);
@@ -614,8 +521,6 @@ export class HomePage implements OnInit, OnDestroy {
 
   motorDesabilitado(valvula: ValvulaView): boolean {
     if (!this.connected || !this.nodesAcordados) return true;
-    // Remoto com o root sem internet, ou acesso só leitura: bloqueado
-    if (this.offline || this.somenteLeitura) return true;
     return valvula.canais.some(c => c.loadingLigar || c.loadingDesligar);
   }
 
@@ -628,23 +533,15 @@ export class HomePage implements OnInit, OnDestroy {
       alert('Preencha os horários de Ligar e Desligar.');
       return;
     }
-    if (this.somenteLeitura) {
-      void this.mostrarToast('Seu acesso a esta fazenda é só leitura.', 'danger');
-      return;
-    }
-    const falhou = (err: unknown) => {
-      console.error('Erro ao agendar:', err);
-      void this.mostrarToast(`Não foi possível agendar: ${mensagemDeErro(err, 'verifique a conexão.')}`, 'danger');
-    };
 
     const [hrLigar, minLigar] = horaLigar.split(':').map(Number);
     const idLigar = Math.floor(Math.random() * 10000);
 
-    this.esp.adicionarAgendamento(valvula.id, idLigar, hrLigar, minLigar, 1, canal, 1).subscribe({ error: falhou, next: () => {
+    this.esp.adicionarAgendamento(valvula.id, idLigar, hrLigar, minLigar, 1, canal, 1).subscribe(() => {
       const [hrDesligar, minDesligar] = horaDesligar.split(':').map(Number);
       const idDesligar = Math.floor(Math.random() * 10000);
 
-      this.esp.adicionarAgendamento(valvula.id, idDesligar, hrDesligar, minDesligar, 2, canal, 1).subscribe({ error: falhou, next: () => {
+      this.esp.adicionarAgendamento(valvula.id, idDesligar, hrDesligar, minDesligar, 2, canal, 1).subscribe(() => {
         // Confirmado que o Mestre aceitou o pedido - mostra na hora,
         // mesmo antes do nó/mesh confirmarem de fato (só chega no /status
         // depois do próximo ciclo do nó).
@@ -665,18 +562,11 @@ export class HomePage implements OnInit, OnDestroy {
         canalView.novoHoraLigar = '';
         canalView.novoHoraDesligar = '';
         this.cdr.detectChanges();
-        if (this.offline) {
-          void this.mostrarToast('Agendamento na fila: será aplicado quando o sistema da fazenda voltar.', 'success');
-        }
-      } });
-    } });
+      });
+    });
   }
 
   deletarDupla(valvula: ValvulaView, par: AgendamentoPar, canal: Canal) {
-    if (this.somenteLeitura) {
-      void this.mostrarToast('Seu acesso a esta fazenda é só leitura.', 'danger');
-      return;
-    }
     const canalView = valvula.canais[canal - 1];
     const excluirLigar = par.idLigar !== undefined
       ? this.esp.deletarAgendamento(valvula.id, par.idLigar)
@@ -707,24 +597,16 @@ export class HomePage implements OnInit, OnDestroy {
     );
     this.cdr.detectChanges();
 
-    const falhou = (err: unknown) => {
-      console.error('Erro ao excluir agendamento:', err);
-      void this.mostrarToast(`Não foi possível excluir: ${mensagemDeErro(err, 'verifique a conexão.')}`, 'danger');
-    };
-
     const prosseguir = () => {
       if (excluirDesligar) {
-        excluirDesligar.subscribe({
-          next: () => {
-            // O proximo ciclo do /status ja vem sem esse par
-          },
-          error: falhou,
+        excluirDesligar.subscribe(() => {
+          // O proximo ciclo do /status ja vem sem esse par
         });
       }
     };
 
     if (excluirLigar) {
-      excluirLigar.subscribe({ next: () => prosseguir(), error: falhou });
+      excluirLigar.subscribe(() => prosseguir());
     } else {
       prosseguir();
     }

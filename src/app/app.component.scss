@@ -1,22 +1,13 @@
-.abertura {
-  position: fixed;
-  inset: 0;
-  z-index: 2000;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  background: #f6f8f7;
-  color: #5d6b62;
-  font-size: 0.95rem;
+.meu-header-personalizado {
+  /* Altera a cor de fundo do header */
+  --background: #334a85; 
+  
+  /* Altera a cor do texto do header (opcional) */
+  --color: #ffffff; 
 }
 
-.abertura img {
-  width: 64px;
-  animation: pulsar 1.4s ease-in-out infinite;
-}
-
-@keyframes pulsar {
-  50% { opacity: 0.45; }
+.page-content {
+  flex: 1;
+  min-height: 0;
+  position: relative;
 }

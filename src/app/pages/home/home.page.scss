@@ -516,28 +516,3 @@ ion-card-title {
 .button-82-pushable:focus:not(:focus-visible) {
   outline: none;
 }
-
-/* Acesso remoto: aviso no topo (offline / só leitura) */
-.aviso-remoto {
-  margin: 10px 12px 0;
-  padding: 10px 12px;
-  border-radius: 10px;
-  font-size: 0.9rem;
-  line-height: 1.35;
-  background: #e3edfa;
-  color: #1f4f8f;
-}
-
-.aviso-remoto.aviso-offline {
-  background: #fbe9e7;
-  color: #a5281b;
-}
-
-/* Agendamento ainda na fila (remoto) ou esperando o no confirmar */
-.badge-pendente {
-  width: auto;
-  align-self: flex-start;
-  background: #fff3e0;
-  color: #b35a00;
-  font-size: 0.65rem;
-}

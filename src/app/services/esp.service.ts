@@ -1,8 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable, of, throwError, timeout } from 'rxjs';
-import { catchError, map, switchMap, tap } from 'rxjs/operators';
-import { ComandoRemoto, ModoService, mensagemDeErro } from './modo.service';
+import { timeout } from 'rxjs';
 
 // Estrutura de um agendamento cru, como vem no array "schedulings" do /status
 export interface SchedulingRaw {
@@ -30,17 +28,9 @@ export interface NodeStatus {
 const HOST_STORAGE_KEY = 'samas_esp_host';
 const HOST_PADRAO = 'esp.local';
 
-/*
-  Um só serviço para a tela, dois caminhos por baixo:
-  - modo LOCAL: fala direto com o root (http://esp.local), como sempre.
-  - modo ONLINE/OFFLINE: fala com a API (https://api.arvasys.cloud), que guarda
-    os comandos numa fila; o root busca, executa e devolve o resultado.
-  A home.page chama as mesmas funções nos dois casos e recebe as respostas no
-  mesmo formato.
-*/
 @Injectable({ providedIn: 'root' })
 export class EspService {
-  constructor(private http: HttpClient, private modo: ModoService) {}
+  constructor(private http: HttpClient) {}
 
   // O hostname/IP é configurável (tela de Configurações) porque em alguns
   // hotspots (ex: quando o próprio celular que hospeda a rede tenta acessar)
@@ -70,18 +60,6 @@ export class EspService {
     return `http://${this.getHost()}`;
   }
 
-  /** true quando os comandos vão pela internet (fora da rede da fazenda) */
-  get remoto(): boolean {
-    return this.modo.remoto;
-  }
-
-  /** Tempo máximo para esperar a confirmação de um pulso */
-  tempoLimitePulsoMs(): number {
-    return this.modo.remoto ? 20_000 : 5_000;
-  }
-
-  // --- Funções que só existem na rede local (AP temporário / configuração) ---
-
   setTime(dia: number, mes: number, ano: number, hora: number, min: number, seg: number) {
     const url = `${this.baseUrl}/settime?dia=${dia}&mes=${mes}&ano=${ano}&hora=${hora}&min=${min}&seg=${seg}`;
     return this.http.get(url, { responseType: 'text' });
@@ -96,91 +74,38 @@ export class EspService {
     return this.http.get(`${this.baseUrl}/gettime`);
   }
 
-  // --- Status ---
+  // Retorna a lista de todos os nós (válvulas) da malha. Além de trazer o
+  // status, essa chamada também avisa o Mestre a adiar o adormecimento
+  // dos nós em 10s (efeito colateral do lado do firmware).
+  // getStatus() {
+  //   return this.http.get<NodeStatus[]>(`${this.baseUrl}/status`);
+  // }
 
-  // Retorna a lista de todos os nós (válvulas) da malha. No modo local, além
-  // de trazer o status, essa chamada também avisa o Mestre a adiar o
-  // adormecimento dos nós em 10s (efeito colateral do lado do firmware).
-  // No modo remoto, devolve o último /status que o root mandou para a API.
-  getStatus(): Observable<NodeStatus[]> {
-    if (this.modo.remoto) {
-      return this.modo.estado().pipe(map(e => (Array.isArray(e.status) ? e.status : [])));
-    }
-    if (this.modo.modo !== 'local') {
-      return throwError(() => new Error('Ainda detectando a rede'));
-    }
-
+  getStatus() {
     const headers = new HttpHeaders({
       'Connection': 'close'
     });
 
     return this.http.get<NodeStatus[]>(`${this.baseUrl}/status`, { headers }).pipe(
-      timeout(5000),
-      tap(() => this.modo.reportarLocal(true)),
-      catchError(err => {
-        this.modo.reportarLocal(false);
-        return throwError(() => err);
-      })
+      timeout(5000)
     );
   }
 
-  // --- Comandos ---
-
   // Aciona um pulso em tempo real num nó/canal específico.
-  // dir: 'cw' (ligar) ou 'acw' (desligar) | id: numero do nó | canal: 1 a 4
-  // Devolve texto (JSON) no formato do firmware: {"status":"sucesso",...}
-  // ou {"ok":false,"msg":"..."} quando o comando remoto não deu certo.
-  pulseMotor(dir: 'cw' | 'acw', id: number, canal: number): Observable<string> {
-    if (this.modo.remoto) {
-      return this.modo.enviarComando('pulse', { no: id, dir, canal }).pipe(
-        switchMap(c => this.modo.resultado(c.id, 12)),
-        map(c => this.textoResultado(c)),
-        catchError(err => of(JSON.stringify({ ok: false, msg: mensagemDeErro(err) })))
-      );
-    }
+  // dir: 'cw' (ligar) ou 'acw' (desligar) | id: numero do nó | canal: 1 ou 2
+  pulseMotor(dir: 'cw' | 'acw', id: number, canal: number) {
     return this.http.get(`${this.baseUrl}/pulse/${dir}/${id}?canal=${canal}`, {
       responseType: 'text',
     });
   }
 
-  private textoResultado(c: ComandoRemoto): string {
-    if (c.estado === 'concluido') {
-      return JSON.stringify({ status: 'sucesso', msg: c.resposta || 'Comando executado com sucesso.' });
-    }
-    const motivo: Record<string, string> = {
-      pendente: 'O sistema da fazenda ainda não buscou o comando.',
-      entregue: 'O sistema da fazenda recebeu, mas ainda não confirmou.',
-      expirado: 'O sistema da fazenda não buscou o comando a tempo.',
-      cancelado: 'Comando cancelado.',
-    };
-    return JSON.stringify({ ok: false, msg: c.resposta || motivo[c.estado] || 'O comando falhou.' });
-  }
-
-  // Agendamento é por nó (targetId na URL) e inclui o canal.
-  // No modo remoto entra na fila da API: funciona mesmo com o root offline
-  // e é aplicado quando ele voltar (validade de 7 dias).
-  adicionarAgendamento(targetId: number, id: number, hr: number, min: number, dir: number, canal: number, prio: number): Observable<unknown> {
-    if (this.modo.remoto) {
-      return this.modo.enviarComando('program_add', { no: targetId, sid: id, hr, min, dir, canal, prio });
-    }
+  // Agendamento agora é por nó (targetId na URL) e inclui o canal.
+  adicionarAgendamento(targetId: number, id: number, hr: number, min: number, dir: number, canal: number, prio: number) {
     const url = `${this.baseUrl}/program/add/${targetId}?id=${id}&hr=${hr}&min=${min}&dir=${dir}&canal=${canal}&prio=${prio}`;
     return this.http.get(url);
   }
 
-  deletarAgendamento(targetId: number, id: number): Observable<unknown> {
-    if (this.modo.remoto) {
-      // Se o agendamento ainda está na fila (o root não buscou), só cancela.
-      const naFila = this.modo.pendentes.find(c =>
-        c.tipo === 'program_add' && c.estado === 'pendente' && c.params['sid'] === id && c.params['no'] === targetId);
-      const excluir = () => this.modo.enviarComando('program_delete', { no: targetId, sid: id });
-      if (naFila) {
-        return this.modo.cancelarComando(naFila.id).pipe(
-          tap(() => { this.modo.pendentes = this.modo.pendentes.filter(c => c.id !== naFila.id); }),
-          catchError(() => excluir())   // já tinha saído para o root: manda excluir
-        );
-      }
-      return excluir();
-    }
+  deletarAgendamento(targetId: number, id: number) {
     return this.http.get(`${this.baseUrl}/program/delete/${targetId}?id=${id}`);
   }
 }

@@ -3,15 +3,9 @@
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
-  @if (avisoRemoto; as aviso) {
-    <div class="aviso-remoto" [class.aviso-offline]="offline">{{ aviso }}</div>
-  }
-
   @if (!connected) {
     <ion-progress-bar type="indeterminate" color="medium"></ion-progress-bar>
-    <h4 class="center">
-      {{ remoto ? 'Aguardando as informações do sistema da fazenda...' : 'Buscando válvulas na malha...' }}
-    </h4>
+    <h4 class="center">Buscando válvulas na malha...</h4>
   }
 
   @for (valvula of valvulasVisiveis; track valvula.id) {
@@ -153,12 +147,6 @@
                           @for (par of c.agendamentos; track $index) {
                             <li class="pair-card">
                               <div class="pair-info">
-                                @if (par.pendente) {
-                                  <span class="badge badge-pendente">PENDENTE</span>
-                                }
-                                @if (par.removendoPendente) {
-                                  <span class="badge badge-pendente">EXCLUINDO</span>
-                                }
                                 @if (par.idLigar !== undefined) {
                                   <div class="time-row">
                                     <span class="badge badge-green">LIGA</span>

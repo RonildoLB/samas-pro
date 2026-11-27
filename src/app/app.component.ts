@@ -2,50 +2,87 @@ import { Component, OnInit, OnDestroy, HostListener, PLATFORM_ID, Inject } from 
 import { isPlatformBrowser, CommonModule } from '@angular/common'; // Adicione isPlatformBrowser
 import { RouterOutlet } from '@angular/router';
 import { SwPush, SwUpdate } from '@angular/service-worker';
-import { AuthGuard } from './guards/auth.guard';
-import { ModoService } from './services/modo.service';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { NodeVisibilityService } from './services/node-visibility.service';
+import { MatIconModule } from '@angular/material/icon';
+import { MatButtonModule } from '@angular/material/button';
+import { MatToolbarModule } from '@angular/material/toolbar';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { 
+  IonButtons, 
+  IonButton,
+  IonContent, 
+  IonHeader, 
+  IonMenu, 
+  IonMenuToggle,
+  IonTitle, 
+  IonToolbar,
+  IonList,
+  IonItem,
+  IonLabel,
+  IonToggle } from '@ionic/angular';
+import { IonIcon } from '@ionic/angular';
+import { menu } from 'ionicons/icons';
+import { addIcons } from 'ionicons';
+import { logoIonic } from 'ionicons/icons';
 
-/*
-  Só o <router-outlet>: o app (menu + barra) fica em pages/main e a tela de
-  login em pages/login, como no teste_possoagendar. As rotas e o AuthGuard
-  decidem qual aparece.
-*/
 @Component({
   selector: 'app-root',
   standalone: true,
   imports: [
     RouterOutlet,
-    CommonModule
+    CommonModule,
+    IonButtons, 
+    IonButton,
+    IonContent, 
+    IonHeader, 
+    IonMenu, 
+    IonMenuToggle,
+    IonTitle, 
+    IonToolbar,
+    IonList,
+    IonItem,
+    IonLabel,
+    IonToggle,
+    IonHeader, 
+    IonToolbar, 
+    IonTitle, 
+    IonButtons, 
+    IonMenuToggle,
+    IonContent,
+    IonIcon
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss'
 })
 export class AppComponent implements OnInit, OnDestroy {
+  menuIcon = menu;
   title = 'MeuSite';
   private deferredInstallPrompt: any = null; // Para guardar o evento 'beforeinstallprompt'
   showInstallButton = false; // Controla a visibilidade do seu botão customizado
   private isBrowser: boolean;
-  // 'detectando' enquanto procura o sistema da fazenda (mostra a tela de abertura)
-  readonly modo$: ModoService['modo$'];
+  readonly nodes$: NodeVisibilityService['nodes$'];
 
   constructor(
     private pushSw: SwPush,
     private update: SwUpdate,
     private snackBar: MatSnackBar,
-    private authGuard: AuthGuard,
-    modo: ModoService,
+    private nodeVisibility: NodeVisibilityService,
     @Inject(PLATFORM_ID) private platformId: Object
   ) {
     this.isBrowser = isPlatformBrowser(this.platformId);
-    this.modo$ = modo.modo$;
+    this.nodes$ = this.nodeVisibility.nodes$;
+  }
+
+  isNodeVisible(nodeId: number): boolean {
+    return this.nodeVisibility.isNodeVisible(nodeId);
+  }
+
+  setNodeVisible(nodeId: number, visible: boolean): void {
+    this.nodeVisibility.setNodeVisible(nodeId, visible);
   }
 
   ngOnInit(): void {
     if (this.isBrowser) {
-      // Leva para login / fazendas / home quando a situação muda (sessão
-      // expirou, chegou na fazenda, trocou de fazenda...)
-      this.authGuard.vigiar();
       this.setupInstallPromptListener();
       this.handleAppUpdates();
       // A lógica de SwPush pode ser mantida ou expandida aqui
