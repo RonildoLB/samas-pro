@@ -1,0 +1,28 @@
+<div class="fundo">
+  <div class="caixa">
+    <img src="assets/SamasLogo2.png" alt="" class="logo">
+    <h1>SAMAS</h1>
+    <p class="sub">
+      @if (usuario$ | async; as u) { Olá, {{ u.nome || u.login }}. }
+      Escolha a fazenda:
+    </p>
+
+    @if (fazendas.length > 0) {
+      <ul class="fazendas">
+        @for (f of fazendas; track f.id) {
+          <li>
+            <button type="button" (click)="abrir(f)">
+              <span class="ponto" [class.on]="f.online"></span>
+              <span class="nome">{{ f.nome }}</span>
+              <span class="situacao">{{ f.online ? 'Online' : 'Offline' }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="aviso">Nenhuma fazenda liberada para o seu usuário. Fale com o administrador.</p>
+    }
+
+    <button type="button" class="link" (click)="sair()">Sair</button>
+  </div>
+</div>
