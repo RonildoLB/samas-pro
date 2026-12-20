@@ -15,14 +15,15 @@
   }
 
   @for (valvula of valvulasVisiveis; track valvula.id) {
-    <ion-card color="light" style="border: 1px solid #a5a1a1aa;"
+    <ion-card color="light" class="card-area"
       [style.background]="'color-mix(in srgb, ' + valvula.color + ' 25%, transparent)'">
       <ion-card-header class="card-header" [style.background]="valvula.color" translucent="true">
-        <ion-card-title style="font-size: 18px;">POSTE {{ valvula.id }}</ion-card-title>
+        <div></div>
+        <ion-card-title style="font-size: large;">ÁREA {{ valvula.id }}</ion-card-title>
         <div [class]="classeLedClock(valvula, agoraLocal)" (click)="alternarConfiguracao(valvula)"></div>
       </ion-card-header>
 
-      <ion-card-content style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: 13px;">
+      <ion-card-content style="display: flex; flex-direction: column; gap: 0.75rem;  padding: 1rem; ">
         @if (valvula.showConfig) {
           <div class="center" style="justify-content: space-between; align-items: center; font-size: small; color: #555; text-align: left;">
             <ngx-colors ngxColorsTrigger [(ngModel)]="valvula.color"
@@ -51,56 +52,55 @@
 
         <div class="list-body">
           @for (c of canaisVisiveis(valvula); track c.canal) {
-            <div class="card" style="width: 100%; height: fit-content;">
-              <div class="card" style="width: 100%;">
+            <div style="width: 100%; height: fit-content;">
+              <div style="width: 100%;">
                 <div class="card-body" style="text-align: center; color: #5f6368;">
                   <div class="channel-block">
-                    <div class="channel-title" style="flex-direction: column;">
-                      <ion-card-title style="font-weight: 600; font-size: 1.25rem; color: #202124; text-align: center;">
-                        Válvula {{ letra(c.canal) }}
-                      </ion-card-title>
+                    <div class="channel-title">
+                      <div>
+                        <ion-card-title style="font-weight: 600; font-size: 1.25rem; color: #202124; text-align: left;">
+                          Válvula  {{ letra(c.canal) }}
+                        </ion-card-title>
 
-                      <ion-card-subtitle style="display: flex; align-items: end; gap: 8px;">
-                        <img [src]="c.estado ? 'assets/sprinkleron.gif' : 'assets/sprinkleroff.gif'"
-                          [alt]="'Status Canal ' + c.canal"
-                          class="gif-irrigacao-sm">
-                        <div style="text-align: left;">A válvula {{ valvula.id }}-{{ letra(c.canal) }} está
-                          <span [style.color]="c.estado ? 'green' : '#dc3545'">
-                            {{ c.estado ? 'LIGADA' : 'DESLIGADA' }}
-                          </span>
-                        </div>
-                      </ion-card-subtitle>
+                        <ion-card-subtitle [class.card-subtitle-off]="c.estado"
+                        style="display: flex; align-items: end; gap: 8px;">
+                          <!-- <img [src]="c.estado ? 'assets/sprinkleron.gif' : 'assets/sprinkleroff.gif'"
+                            [alt]="'Status Canal ' + c.canal"
+                            class="gif-irrigacao-sm"> -->
+                          <div style="text-align: left; padding-top: 0.25rem;">A válvula {{ valvula.id }}-{{ letra(c.canal) }} está
+                            <span [style.color]="c.estado ? 'green' : '#dc3545'">
+                              {{ c.estado ? 'LIGADA' : 'DESLIGADA' }}
+                            </span>
+                          </div>
+                        </ion-card-subtitle>
+                      </div>
+
+                      <!-- <div class="card-footer" [class.card-footer-off]="!c.estado">
+                        🕒 18/12/26 18:00 (2h 15min)&nbsp;
+                      </div> -->
                     </div>
 
                     @if (nodesAcordados) {
-                      <div class="button-group">
-                        <button class="btn button-82-pushable button-82-green" type="button"
-                                [disabled]="motorDesabilitado(valvula)"
-                                [attr.aria-label]="'Ligar válvula ' + letra(c.canal)"
-                                (click)="acionarMotorProgresso(valvula, 'cw', c.canal)">
-                          <span class="button-82-shadow"></span>
-                          <span class="button-82-edge"></span>
-                          <span class="button-82-front text">
-                            <span class="button-82-label">{{ c.loadingLigar ? 'LIGANDO...' : 'LIGAR' }}</span>
-                            @if (c.loadingLigar) {
-                              <span class="button-82-progress button-82-progress-active"></span>
-                            }
-                          </span>
-                        </button>
 
-                        <button class="btn button-82-pushable button-82-red" type="button"
-                                [disabled]="motorDesabilitado(valvula)"
-                                [attr.aria-label]="'Desligar válvula ' + letra(c.canal)"
-                                (click)="acionarMotorProgresso(valvula, 'acw', c.canal)">
-                          <span class="button-82-shadow"></span>
-                          <span class="button-82-edge"></span>
-                          <span class="button-82-front text">
-                            <span class="button-82-label">{{ c.loadingDesligar ? 'DESLIGANDO...' : 'DESLIGAR' }}</span>
-                            @if (c.loadingDesligar) {
-                              <span class="button-82-progress button-82-progress-active"></span>
-                            }
+                      <div class="switch-slot">
+                        <label class="custom-ui-switch"
+                          [class.switch-disabled]="motorDesabilitado(valvula)">
+                          <input
+                            type="checkbox"
+                            role="switch"
+                            [checked]="c.estado"
+                            [disabled]="motorDesabilitado(valvula)"
+                            [attr.aria-checked]="c.estado"
+                            [attr.aria-label]="'Ligar ou desligar válvula ' + valvula.id + '-' + letra(c.canal)"
+                            (change)="alternarInterruptor($event, valvula, c.canal)"
+                          >
+                          <div class="rail">
+                            <span></span>
+                          </div>
+                          <span class="slider">
+                            <ion-icon class="switch-power-icon" [icon]="powerIcon" aria-hidden="true"></ion-icon>
                           </span>
-                        </button>
+                        </label>
                       </div>
                     } @else {
                       <div class="wait-message">Espere até o minuto {{ proximoHorarioDisponivel }}</div>
@@ -124,7 +124,7 @@
                 </div>
               </div>
 
-              <ion-accordion-group expand="inset" [animated]="false" style="margin: 0; margin-bottom: 0;">
+              <!-- <ion-accordion-group expand="inset" [animated]="false" style="margin: 0; margin-bottom: 0;">
                 <ion-accordion value="first" style="margin: 0;">
                   <ion-item slot="header" color="light">
                     <img src="/assets/time-management.png" alt="Agendamento">
@@ -183,7 +183,7 @@
                     }
                   </div>
                 </ion-accordion>
-              </ion-accordion-group>
+              </ion-accordion-group> -->
             </div>
           }
         </div>

@@ -7,7 +7,7 @@ import { ModoService, Modo, FazendaResumo, mensagemDeErro } from '../../services
 import { FormsModule } from '@angular/forms';
 import { timer, Subscription, of, timeout, TimeoutError, combineLatest } from 'rxjs';
 import { switchMap, catchError } from 'rxjs/operators';
-import { settingsOutline, close, trashOutline } from 'ionicons/icons';
+import { settingsOutline, close, trashOutline, powerOutline } from 'ionicons/icons';
 import { NgxColorsComponent, NgxColorsTriggerDirective } from 'ngx-colors';
 import { SelectModule } from 'primeng/select';
 
@@ -98,6 +98,7 @@ export class HomePage implements OnInit, OnDestroy {
   trash = trashOutline;
   settingsSharpIcon = settingsOutline;
   addIcon = close;
+  powerIcon = powerOutline;
   connected = false;
   valvulas: ValvulaView[] = [];
   dataEsp: string = '';
@@ -434,8 +435,8 @@ export class HomePage implements OnInit, OnDestroy {
   }
 
   private lerCorValvula(idNo: number): string {
-    if (!this.isBrowser) return 'green';
-    return localStorage.getItem(COR_VALVULA_PREFIXO + idNo) || 'green';
+    if (!this.isBrowser) return 'dimgray';
+    return localStorage.getItem(COR_VALVULA_PREFIXO + idNo) || 'dimgray';
   }
 
   alternarConfiguracao(valvula: ValvulaView) {
@@ -471,7 +472,7 @@ export class HomePage implements OnInit, OnDestroy {
   }
 
   salvarCorValvula(cor: string, valvula: ValvulaView) {
-    valvula.color = cor || 'green';
+    valvula.color = cor || 'dimgray';
     if (this.isBrowser) {
       localStorage.setItem(COR_VALVULA_PREFIXO + valvula.id, valvula.color);
     }
@@ -488,6 +489,21 @@ export class HomePage implements OnInit, OnDestroy {
       localStorage.setItem(QUANTIDADE_VALVULAS_PREFIXO + valvula.id, String(quantidade));
     }
     this.cdr.detectChanges();
+  }
+
+  alternarInterruptor(event: Event, valvula: ValvulaView, canal: Canal): void {
+    const input = event.currentTarget;
+    if (!(input instanceof HTMLInputElement)) {
+      throw new TypeError('O interruptor da válvula deve ser um campo de seleção.');
+    }
+
+    const canalView = valvula.canais[canal - 1];
+    const ligar = input.checked;
+    input.checked = canalView.estado;
+
+    if (ligar !== canalView.estado) {
+      this.acionarMotorProgresso(valvula, ligar ? 'cw' : 'acw', canal);
+    }
   }
 
   acionarMotorProgresso(valvula: ValvulaView, direcao: 'cw' | 'acw', canal: Canal) {

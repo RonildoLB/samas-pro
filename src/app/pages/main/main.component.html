@@ -28,8 +28,13 @@
 <div class="ion-page" id="main-content">
   <ion-header>
     <ion-toolbar class="meu-header-personalizado">
-      <ion-buttons slot="start" style="margin-left: 15px;">
-        <img src="assets/SamasLogo2.png" style="width: 30px;">
+      <ion-buttons slot="start">
+        <ion-menu-toggle auto-hide="false">
+          <ion-button fill="clear" aria-label="Abrir menu">
+            <ion-icon slot="icon-only" [icon]="menuIcon"></ion-icon>
+          </ion-button>
+        </ion-menu-toggle>
+        
       </ion-buttons>
 
       
@@ -38,18 +43,15 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;">
+    <img src="assets/SamasLogo2.png" style="width: 30px;">
           SAMAS
         </span>
       </ion-title>
       
-      <ion-buttons slot="end">
+      <ion-buttons slot="end" style="margin-right: 1rem;">
         <!-- LOCAL / ONLINE / OFFLINE (toque para detalhes, Trocar de fazenda e Sair) -->
         <app-indicador-modo></app-indicador-modo>
-        <ion-menu-toggle auto-hide="false">
-          <ion-button fill="clear" aria-label="Abrir menu">
-            <ion-icon slot="icon-only" [icon]="menuIcon"></ion-icon>
-          </ion-button>
-        </ion-menu-toggle>
+        
       </ion-buttons>
     </ion-toolbar>
   </ion-header>

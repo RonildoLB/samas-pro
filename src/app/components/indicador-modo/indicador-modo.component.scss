@@ -27,6 +27,11 @@
   background: currentColor;
 }
 
+.status-icon {
+  display: block;
+  flex: 0 0 auto;
+}
+
 .chip.local {
   background: #e3f3e9;
   color: #1f8a4c;

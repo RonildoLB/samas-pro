@@ -21,10 +21,12 @@ import { AuthGuard } from '../../guards/auth.guard';
 export class IndicadorModoComponent implements OnInit, OnDestroy {
   aberto = false;
   agora = signal(Date.now());   // signal: sem zone.js, o timer não redesenha a tela sozinho
+  readonly nomeInicialVisivel = signal(true);
   readonly modo$: ModoService['modo$'];
   readonly fazenda$: ModoService['fazenda$'];
   readonly usuario$: ModoService['usuario$'];
   private relogio?: Subscription;
+  private ocultarNome?: Subscription;
 
   constructor(public modo: ModoService, private authGuard: AuthGuard) {
     this.modo$ = modo.modo$;
@@ -35,10 +37,12 @@ export class IndicadorModoComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     // atualiza o "visto há X min"
     this.relogio = timer(0, 15_000).subscribe(() => this.agora.set(Date.now()));
+    this.ocultarNome = timer(5_000).subscribe(() => this.nomeInicialVisivel.set(false));
   }
 
   ngOnDestroy(): void {
     this.relogio?.unsubscribe();
+    this.ocultarNome?.unsubscribe();
   }
 
   // O ion-toolbar recorta o que abre dentro dele (contain: content): o painel
