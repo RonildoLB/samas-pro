@@ -1,5 +1,6 @@
 ion-content {
   --background: rgb(246, 246, 247);
+  --padding-bottom: 104px;
 }
 
 .card-area {
@@ -401,7 +402,6 @@ ion-card-title {
   display: flex;
   flex: 1;
   min-width: 0;
-  height: stretch;
   margin-bottom: 0;
   flex-direction: column; 
   padding: 0.5rem;

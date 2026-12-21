@@ -11,3 +11,246 @@
   min-height: 0;
   position: relative;
 }
+
+.cyber-signboard {
+  --primary-glow: #00f0ff;
+  --inactive-color: #5c6b7f;
+  --bg-dark: rgba(15, 16, 22, 0.7);
+  --switch-width: min(230px, calc(100vw - 32px));
+  --switch-height: 55px;
+  --padding: 4px;
+  --item-width: calc((var(--switch-width) - (var(--padding) * 2)) / 3);
+
+  position: fixed;
+  z-index: 10000;
+  right: 0;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  left: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  font-family: sans-serif;
+}
+
+.cyber-switch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: var(--switch-width);
+  height: var(--switch-height);
+  padding: var(--padding);
+  overflow: visible;
+  isolation: isolate;
+  pointer-events: auto;
+}
+
+.cyber-switch::before {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 20px;
+  background: var(--bg-dark);
+  box-shadow:
+    inset 0 -1px 2px rgba(255, 255, 255, 0.05),
+    0 20px 40px -10px rgba(0, 0, 0, 0.6);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  backdrop-filter: blur(10px) saturate(140%);
+  content: "";
+  pointer-events: none;
+}
+
+.cyber-switch input[type="radio"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.cyber-label {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cyber-label .icon {
+  width: 23px;
+  height: 23px;
+  color: #aeb9cc;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.cyber-highlight {
+  position: absolute;
+  z-index: 3;
+  top: var(--padding);
+  left: var(--padding);
+  width: var(--item-width);
+  height: calc(var(--switch-height) - (var(--padding) * 2));
+  background: transparent;
+  pointer-events: none;
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.highlight-inner {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02));
+  box-shadow:
+    0 0 20px var(--primary-glow),
+    inset 0 0 15px rgba(0, 240, 255, 0.2);
+  backdrop-filter: blur(4px);
+  animation: neon-pulse 3s infinite ease-in-out;
+}
+
+.highlight-inner::after {
+  position: absolute;
+  top: 0;
+  left: 10%;
+  width: 80%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.8), transparent);
+  content: "";
+  opacity: 0.8;
+}
+
+#cyber-opt-1:checked ~ .cyber-highlight {
+  transform: translateX(0%);
+}
+
+#cyber-opt-2:checked ~ .cyber-highlight {
+  transform: translateX(100%);
+}
+
+#cyber-opt-3:checked ~ .cyber-highlight {
+  transform: translateX(200%);
+}
+
+#cyber-opt-1:checked ~ [for="cyber-opt-1"] .icon,
+#cyber-opt-2:checked ~ [for="cyber-opt-2"] .icon,
+#cyber-opt-3:checked ~ [for="cyber-opt-3"] .icon {
+  color: #fff;
+  filter: drop-shadow(0 0 8px var(--primary-glow));
+  transform: scale(1.1);
+}
+
+.cyber-label:hover .icon {
+  color: #aeb9cc;
+}
+
+.cyber-label:active .icon {
+  transform: scale(0.95);
+}
+
+.glare {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% -20%, rgba(255, 255, 255, 0.1), transparent 60%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.cyber-label:hover .glare {
+  opacity: 1;
+}
+
+.cyber-tooltip {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% - 22px);
+  top: auto;
+  left: 50%;
+  padding: 1px 10px 20px;
+  transform: translateX(-50%) translateY(8px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: var(--bg-dark);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  backdrop-filter: blur(10px) saturate(140%);
+  color: var(--primary-glow);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.3px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s ease;
+  visibility: hidden;
+  white-space: nowrap;
+}
+
+.cyber-tooltip-1 {
+  left: calc(16.6667% + 3px);
+}
+
+.cyber-tooltip-2 {
+  left: 50%;
+}
+
+.cyber-tooltip-3 {
+  left: calc(83.3333% - 3px);
+}
+
+.cyber-label:hover + .cyber-tooltip,
+.cyber-switch input:focus-visible + .cyber-label + .cyber-tooltip {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+  visibility: visible;
+}
+
+.cyber-switch input:focus-visible ~ .cyber-highlight .highlight-inner {
+  border-color: #fff;
+  box-shadow: 0 0 30px var(--primary-glow);
+}
+
+@keyframes neon-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 5px var(--primary-glow),
+      inset 0 0 15px rgba(0, 240, 255, 0.2);
+  }
+
+  50% {
+    box-shadow:
+      0 0 7px var(--primary-glow),
+      inset 0 0 20px rgba(0, 240, 255, 0.3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .highlight-inner {
+    animation: none;
+  }
+
+  .cyber-highlight,
+  .cyber-label,
+  .cyber-label .icon,
+  .cyber-tooltip {
+    transition: none;
+  }
+}
