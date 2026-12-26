@@ -64,6 +64,10 @@ interface CanalView {
   agendamentos: AgendamentoPar[];
   loadingLigar: boolean;
   loadingDesligar: boolean;
+  indicadorPulso?: {
+    direcao: 'cw' | 'acw';
+    estado: 'aguardando' | 'confirmado' | 'falhou';
+  };
   novoHoraLigar: string;
   novoHoraDesligar: string;
 }
@@ -126,6 +130,7 @@ export class HomePage implements OnInit, OnDestroy {
   private adicionadosPendentes = new Map<string, AgendamentoPar[]>();
   private removidosPendentes = new Map<string, Set<number>>();
   private quantidadeValvulasPorNo = new Map<number, number>();
+  private timersPulso = new Map<string, ReturnType<typeof setTimeout>>();
   private modoSubscription?: Subscription;
   private modoAnterior: Modo | null = null;
   private fazendaAnterior: number | null = null;
@@ -174,7 +179,7 @@ export class HomePage implements OnInit, OnDestroy {
   // Texto do aviso no topo da tela (null = sem aviso)
   get avisoRemoto(): string | null {
     if (this.modo.modo !== 'offline') {
-      return this.remoto && this.somenteLeitura ? 'Seu acesso a esta fazenda é só leitura.' : null;
+      return this.remoto && this.somenteLeitura ? 'Seu acesso a esta fazenda é somente leitura.' : null;
     }
     if (this.modo.semServidor) {
       return 'Sem conexão com o servidor. Verifique a internet do celular.';
@@ -182,7 +187,7 @@ export class HomePage implements OnInit, OnDestroy {
     const s = this.modo.segundosSemContato();
     const quando = s === null ? '' : s < 3600 ? ` há ${Math.max(1, Math.round(s / 60))} min` : ` há ${Math.round(s / 3600)} h`;
     return `O sistema da fazenda está sem internet${quando ? ' (visto' + quando + ')' : ''}. ` +
-      'Ligar e desligar estão bloqueados. Agendamentos ficam na fila e são aplicados quando ele voltar.';
+      'Ligar e desligar estão bloqueados.';
   }
 
   // Trocou de fazenda, ou passou do local para o remoto (ou o contrário):
@@ -287,6 +292,8 @@ export class HomePage implements OnInit, OnDestroy {
     this.modoSubscription?.unsubscribe();
     this.statusSubscription?.unsubscribe();
     this.relogioSubscription?.unsubscribe();
+    this.timersPulso.forEach(timerId => clearTimeout(timerId));
+    this.timersPulso.clear();
   }
 
   private atualizarValvulas(lista: NodeStatus[]) {
@@ -305,10 +312,17 @@ export class HomePage implements OnInit, OnDestroy {
       ];
       const canais: CanalView[] = CANAIS.map((canal, i) => {
         const canalAnterior = anterior?.canais.find(c => c.canal === canal);
+        const estado = estados[i] === 1;
         const agendamentos = (no.schedulings || []).filter(s => s.canal === canal);
+        const indicadorPulso = canalAnterior?.indicadorPulso;
+        const estadoAlvoAtingido = indicadorPulso?.direcao === 'cw'
+          ? estado
+          : indicadorPulso?.direcao === 'acw'
+            ? !estado
+            : false;
         return {
           canal,
-          estado: estados[i] === 1,
+          estado,
           agendamentos: this.reconciliarComPendentes(
             no.ID_valve,
             canal,
@@ -316,6 +330,9 @@ export class HomePage implements OnInit, OnDestroy {
           ),
           loadingLigar: canalAnterior?.loadingLigar ?? false,
           loadingDesligar: canalAnterior?.loadingDesligar ?? false,
+          indicadorPulso: indicadorPulso?.estado === 'confirmado' && estadoAlvoAtingido
+            ? undefined
+            : indicadorPulso,
           novoHoraLigar: canalAnterior?.novoHoraLigar ?? '',
           novoHoraDesligar: canalAnterior?.novoHoraDesligar ?? '',
         };
@@ -435,8 +452,8 @@ export class HomePage implements OnInit, OnDestroy {
   }
 
   private lerCorValvula(idNo: number): string {
-    if (!this.isBrowser) return 'dimgray';
-    return localStorage.getItem(COR_VALVULA_PREFIXO + idNo) || 'dimgray';
+    if (!this.isBrowser) return '#334a85';
+    return localStorage.getItem(COR_VALVULA_PREFIXO + idNo) || '#334a85';
   }
 
   alternarConfiguracao(valvula: ValvulaView) {
@@ -472,7 +489,7 @@ export class HomePage implements OnInit, OnDestroy {
   }
 
   salvarCorValvula(cor: string, valvula: ValvulaView) {
-    valvula.color = cor || 'dimgray';
+    valvula.color = cor || '#334a85';
     if (this.isBrowser) {
       localStorage.setItem(COR_VALVULA_PREFIXO + valvula.id, valvula.color);
     }
@@ -512,13 +529,29 @@ export class HomePage implements OnInit, OnDestroy {
 
     const loadingKey = direcao === 'cw' ? 'loadingLigar' : 'loadingDesligar';
     canalView[loadingKey] = true;
+    canalView.indicadorPulso = { direcao, estado: 'aguardando' };
     this.cdr.detectChanges();
     const idValvula = valvula.id;
 
-    const resetarLoading = () => {
+    const liberarPulso = () => {
+      const chave = chaveCanal(idValvula, canal);
+      this.timersPulso.delete(chave);
       const atual = this.valvulas.find(v => v.id === idValvula);
-      if (atual) atual.canais[canal - 1][loadingKey] = false;
+      if (atual) {
+        const canalAtual = atual.canais[canal - 1];
+        canalAtual[loadingKey] = false;
+        if (canalAtual.indicadorPulso?.estado === 'falhou') {
+          canalAtual.indicadorPulso = undefined;
+        }
+      }
       this.cdr.detectChanges();
+    };
+
+    const aguardarFimDoProgresso = () => {
+      const chave = chaveCanal(idValvula, canal);
+      const timerAnterior = this.timersPulso.get(chave);
+      if (timerAnterior !== undefined) clearTimeout(timerAnterior);
+      this.timersPulso.set(chave, setTimeout(liberarPulso, TEMPO_PROGRESSO_MS));
     };
 
     // Local: o root responde em ate ~3 s. Remoto: API -> root -> no -> resultado.
@@ -528,7 +561,16 @@ export class HomePage implements OnInit, OnDestroy {
       next: (resp) => {
         console.log(`Motor acionado: no ${valvula.id} canal ${canal} dir ${direcao}`, resp);
         const canalLetra = this.nomeCanal(canal);
-        if (this.pulsoFoiAceito(resp)) {
+        const aceito = this.pulsoFoiAceito(resp);
+        const atual = this.valvulas.find(v => v.id === idValvula);
+        if (atual) {
+          const canalAtual = atual.canais[canal - 1];
+          const estadoAlvoAtingido = canalAtual.estado === (direcao === 'cw');
+          canalAtual.indicadorPulso = aceito && estadoAlvoAtingido
+            ? undefined
+            : { direcao, estado: aceito ? 'confirmado' : 'falhou' };
+        }
+        if (aceito) {
           const acao = direcao === 'cw' ? 'LIGADA' : 'DESLIGADA';
           void this.mostrarToast(
             `A válvula ${valvula.id} - ${canalLetra} foi ${acao}!`,
@@ -543,11 +585,15 @@ export class HomePage implements OnInit, OnDestroy {
             'danger'
           );
         }
-        setTimeout(resetarLoading, TEMPO_PROGRESSO_MS);
+        aguardarFimDoProgresso();
         this.cdr.detectChanges();
       },
       error: (err) => {
         console.error('Erro ao acionar motor:', err);
+        const atual = this.valvulas.find(v => v.id === idValvula);
+        if (atual) {
+          atual.canais[canal - 1].indicadorPulso = { direcao, estado: 'falhou' };
+        }
         const acao = direcao === 'cw' ? 'ligar' : 'desligar';
         void this.mostrarToast(
           err instanceof TimeoutError
@@ -555,7 +601,7 @@ export class HomePage implements OnInit, OnDestroy {
             : `Erro ao ${acao} a válvula ${valvula.id} - ${this.nomeCanal(canal)}. Verifique a conexão e tente novamente.`,
           'danger'
         );
-        resetarLoading();
+        aguardarFimDoProgresso();
       }
     });
   }

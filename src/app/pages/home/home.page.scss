@@ -1,6 +1,9 @@
 ion-content {
   --background: rgb(246, 246, 247);
-  --padding-bottom: 104px;
+}
+
+.bottom-spacer {
+  height: 65px;
 }
 
 .card-area {
@@ -223,6 +226,59 @@ ion-card-title {
   font-size: 24px;
 }
 
+.switch-power-indicator {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: #616161;
+  font-family: Arial, sans-serif;
+  font-size: 23px;
+  line-height: 1;
+}
+
+.switch-power-indicator.pulse-pending.pulse-turn-off {
+  color: red;
+  animation: blinkPowerRed 2s infinite;
+}
+
+.switch-power-indicator.pulse-pending.pulse-turn-on {
+  color: green;
+  animation: blinkPowerGreen 2s infinite;
+}
+
+.switch-power-indicator.pulse-confirmed.pulse-turn-off {
+  color: red;
+  text-shadow: 0 0 5px red, 0 0 12px red;
+}
+
+.switch-power-indicator.pulse-confirmed.pulse-turn-on {
+  color: green;
+  text-shadow: 0 0 5px green, 0 0 12px green;
+}
+
+.switch-power-indicator.pulse-failed {
+  color: #555;
+  opacity: 0.85;
+}
+
+@keyframes blinkPowerRed {
+  50% {
+    opacity: 0.5;
+    text-shadow: 0 0 2px red;
+  }
+}
+
+@keyframes blinkPowerGreen {
+  50% {
+    opacity: 0.5;
+    text-shadow: 0 0 2px green;
+  }
+}
+
 .custom-ui-switch input[type="checkbox"]:checked ~ .slider {
   left: calc(100% - 9.708em);
   background: radial-gradient(circle at 55% 50%, #fff0 4.166em, #2196f3 10em),
@@ -236,7 +292,7 @@ ion-card-title {
   left: -0.25em;
   width: 10em;
   height: 10em;
-  background: radial-gradient(circle at 47.5% 45%, #fff0 4.5em, #0003 5em);
+  background: radial-gradient(circle at 47.5% 45%, #fff0 4.5em, #0003 5em, #fff0 5.2em);
   content: "";
   filter: blur(1px);
 }
@@ -629,7 +685,6 @@ label {
   font-size: 40px;
   color: #0f0;
   line-height: 100px;
-  text-shadow: -1px -1px 0px #fff, 1px 1px 0px #fff;
   transition: all 0.1s ease-in-out;
 }
 
