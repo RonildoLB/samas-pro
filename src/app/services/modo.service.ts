@@ -230,11 +230,11 @@ export class ModoService {
   /* ------------------------------------------------------------------ */
   /* Login                                                               */
   /* ------------------------------------------------------------------ */
-  async entrar(login: string, senha: string): Promise<void> {
+  async entrar(login: string, senha: string, continuarConectado: boolean): Promise<void> {
     const r = await firstValueFrom(this.http.post<{ token: string; usuario: UsuarioRemoto; fazendas: FazendaResumo[] }>(
       `${API_URL}/auth/login`, { login, senha }));
     this.token = r.token;
-    gravarStorage(CHAVE_TOKEN, r.token);
+    gravarStorage(CHAVE_TOKEN, continuarConectado ? r.token : null);
     this.usuarioSubject.next(r.usuario);
     this.fazendas = r.fazendas;
     this.aviso = null;

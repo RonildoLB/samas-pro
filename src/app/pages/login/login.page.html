@@ -33,6 +33,11 @@
         }
       </label>
 
+      <label class="continuar">
+        <input type="checkbox" formControlName="continuarConectado">
+        <span>Continuar conectado</span>
+      </label>
+
       <button type="submit" class="entrar" [disabled]="entrando()">
         {{ entrando() ? 'Entrando...' : 'ENTRAR' }}
       </button>

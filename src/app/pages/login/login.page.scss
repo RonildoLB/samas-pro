@@ -81,6 +81,21 @@ label {
   color: #44524a;
 }
 
+.continuar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: normal;
+  cursor: pointer;
+}
+
+.continuar input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #1f8a4c;
+}
+
 input {
   width: 100%;
   font: inherit;

@@ -19,6 +19,7 @@ export class LoginPage implements OnInit {
   loginForm = new FormGroup({
     login: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     senha: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    continuarConectado: new FormControl(false, { nonNullable: true }),
   });
 
   // signals: o app não usa zone.js, então o que muda depois de um await
@@ -49,11 +50,11 @@ export class LoginPage implements OnInit {
     this.loginForm.markAllAsTouched();
     if (this.loginForm.invalid || this.entrando()) return;
 
-    const { login, senha } = this.loginForm.getRawValue();
+    const { login, senha, continuarConectado } = this.loginForm.getRawValue();
     this.entrando.set(true);
     this.message.set('');
     try {
-      await this.modo.entrar(login.trim(), senha);
+      await this.modo.entrar(login.trim(), senha, continuarConectado);
       this.loginSuccessful.set(true);
       this.message.set('Login bem-sucedido');
       this.loginForm.controls.senha.reset();
