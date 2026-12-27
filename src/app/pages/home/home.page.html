@@ -79,6 +79,7 @@
                               (pointerup)="cancelarPressaoNomeCanal()"
                               (pointercancel)="cancelarPressaoNomeCanal()"
                               (pointerleave)="cancelarPressaoNomeCanal()"
+                              (contextmenu)="$event.preventDefault()"
                             >{{ nomeExibidoCanal(valvula.id, c.canal) }}</button>
                           }
                         </ion-card-title>

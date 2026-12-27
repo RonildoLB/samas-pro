@@ -3,6 +3,7 @@ import { Component, OnInit, OnDestroy, ChangeDetectorRef, ElementRef, Inject, Ng
 import { isPlatformBrowser } from '@angular/common';
 import { EspService, NodeStatus, SchedulingRaw } from '../../services/esp.service';
 import { NodeVisibilityService } from '../../services/node-visibility.service';
+import { ValveNameService } from '../../services/valve-name.service';
 import { ModoService, Modo, FazendaResumo, mensagemDeErro } from '../../services/modo.service';
 import { FormsModule } from '@angular/forms';
 import { timer, Subscription, of, timeout, TimeoutError, combineLatest } from 'rxjs';
@@ -15,7 +16,6 @@ const CANAL2_VISIVEL_PREFIXO = 'samas_canal2_visivel_no_';
 const QUANTIDADE_VALVULAS_PREFIXO = 'samas_valvulas_quantidade_no_';
 const MAX_VALVULAS = 4;
 const COR_VALVULA_PREFIXO = 'samas_cor_valvula_no_';
-const NOMES_VALVULAS_STORAGE_KEY = 'samas_nomes_valvulas';
 const TEMPO_PRESSAO_NOME_MS = 600;
 const TEMPO_PROGRESSO_MS = 5000;
 const INTERVALO_STATUS_MS = 5000;
@@ -135,7 +135,6 @@ export class HomePage implements OnInit, OnDestroy {
   private removidosPendentes = new Map<string, Set<number>>();
   private quantidadeValvulasPorNo = new Map<number, number>();
   private timersPulso = new Map<string, ReturnType<typeof setTimeout>>();
-  private nomesValvulas: Record<string, string> = {};
   private timerPressaoNome?: ReturnType<typeof setTimeout>;
   private modoSubscription?: Subscription;
   private modoAnterior: Modo | null = null;
@@ -151,6 +150,7 @@ export class HomePage implements OnInit, OnDestroy {
   constructor(
     private esp: EspService,
     private nodeVisibility: NodeVisibilityService,
+    private valveNames: ValveNameService,
     private cdr: ChangeDetectorRef,
     private ngZone: NgZone,
     private toastController: ToastController,
@@ -259,7 +259,6 @@ export class HomePage implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.hostEsp = this.esp.getHost();
-    this.carregarNomesValvulas();
 
     this.modoSubscription = combineLatest([this.modo.modo$, this.modo.fazenda$])
       .subscribe(([m, f]) => this.aoMudarModo(m, f));
@@ -463,7 +462,7 @@ export class HomePage implements OnInit, OnDestroy {
   }
 
   nomeExibidoCanal(idNo: number, canal: Canal): string {
-    return this.nomesValvulas[chaveCanal(idNo, canal)] ?? `Válvula ${this.letra(canal)}`;
+    return this.valveNames.getName(idNo, canal, `Válvula ${this.letra(canal)}`);
   }
 
   iniciarPressaoNomeCanal(idNo: number, canal: Canal): void {
@@ -487,13 +486,7 @@ export class HomePage implements OnInit, OnDestroy {
     const chave = chaveCanal(idNo, canal);
     if (this.editandoNomeCanal !== chave) return;
 
-    const nome = this.rascunhoNomeCanal.trim();
-    if (nome) this.nomesValvulas[chave] = nome;
-    else delete this.nomesValvulas[chave];
-
-    if (this.isBrowser) {
-      localStorage.setItem(NOMES_VALVULAS_STORAGE_KEY, JSON.stringify(this.nomesValvulas));
-    }
+    this.valveNames.setName(idNo, canal, this.rascunhoNomeCanal);
     this.editandoNomeCanal = null;
     this.cdr.detectChanges();
   }
@@ -501,32 +494,6 @@ export class HomePage implements OnInit, OnDestroy {
   cancelarEdicaoNomeCanal(): void {
     this.editandoNomeCanal = null;
     this.cdr.detectChanges();
-  }
-
-  private carregarNomesValvulas(): void {
-    if (!this.isBrowser) return;
-
-    try {
-      const salvo = localStorage.getItem(NOMES_VALVULAS_STORAGE_KEY);
-      if (salvo === null) return;
-
-      const nomes: unknown = JSON.parse(salvo);
-      if (
-        typeof nomes !== 'object' ||
-        nomes === null ||
-        Array.isArray(nomes) ||
-        Object.entries(nomes).some(([chave, nome]) =>
-          !/^\d+:[1-4]$/.test(chave) || typeof nome !== 'string'
-        )
-      ) {
-        console.error(`Os nomes das válvulas em ${NOMES_VALVULAS_STORAGE_KEY} têm um formato inválido.`);
-        return;
-      }
-
-      this.nomesValvulas = nomes as Record<string, string>;
-    } catch (error) {
-      console.error(`Não foi possível ler os nomes das válvulas (${NOMES_VALVULAS_STORAGE_KEY}).`, error);
-    }
   }
 
   canaisVisiveis(valvula: ValvulaView): CanalView[] {

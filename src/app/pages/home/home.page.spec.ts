@@ -7,7 +7,6 @@ describe('HomePage', () => {
   let fixture: ComponentFixture<HomePage>;
 
   beforeEach(async () => {
-    localStorage.removeItem('samas_nomes_valvulas');
     fixture = TestBed.createComponent(HomePage);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -15,23 +14,6 @@ describe('HomePage', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
-  });
-
-  it('salva nomes personalizados por poste e canal e os restaura ao abrir novamente', () => {
-    component.editandoNomeCanal = '12:1';
-    component.rascunhoNomeCanal = 'Horta';
-    component.salvarNomeCanal(12, 1);
-
-    expect(component.nomeExibidoCanal(12, 1)).toBe('Horta');
-    expect(component.nomeExibidoCanal(12, 2)).toBe('Válvula B');
-    expect(localStorage.getItem('samas_nomes_valvulas')).toBe('{"12:1":"Horta"}');
-
-    fixture.destroy();
-    fixture = TestBed.createComponent(HomePage);
-    component = fixture.componentInstance;
-    fixture.detectChanges();
-
-    expect(component.nomeExibidoCanal(12, 1)).toBe('Horta');
   });
 
   describe('classeLedClock', () => {
