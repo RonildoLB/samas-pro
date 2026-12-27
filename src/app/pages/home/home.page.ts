@@ -1,5 +1,5 @@
 import { IonAccordion, IonAccordionGroup, IonItem, IonLabel, IonContent, IonProgressBar, IonIcon, IonCard, IonCardContent, IonCardHeader, IonCardSubtitle, IonCardTitle, IonButton, RefresherCustomEvent, IonRefresherContent, IonRefresher, ToastController } from '@ionic/angular';
-import { Component, OnInit, OnDestroy, ChangeDetectorRef, Inject, NgZone, PLATFORM_ID } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, ElementRef, Inject, NgZone, PLATFORM_ID, ViewChild } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { EspService, NodeStatus, SchedulingRaw } from '../../services/esp.service';
 import { NodeVisibilityService } from '../../services/node-visibility.service';
@@ -15,6 +15,8 @@ const CANAL2_VISIVEL_PREFIXO = 'samas_canal2_visivel_no_';
 const QUANTIDADE_VALVULAS_PREFIXO = 'samas_valvulas_quantidade_no_';
 const MAX_VALVULAS = 4;
 const COR_VALVULA_PREFIXO = 'samas_cor_valvula_no_';
+const NOMES_VALVULAS_STORAGE_KEY = 'samas_nomes_valvulas';
+const TEMPO_PRESSAO_NOME_MS = 600;
 const TEMPO_PROGRESSO_MS = 5000;
 const INTERVALO_STATUS_MS = 5000;
 const INTERVALO_RELOGIO_MS = 30_000;
@@ -114,6 +116,8 @@ export class HomePage implements OnInit, OnDestroy {
   mostrarRelogioCard: boolean = false;
   proximoHorarioDisponivel: string = proximoMultiploDe5();
   agoraLocal: number = Date.now();
+  editandoNomeCanal: string | null = null;
+  rascunhoNomeCanal = '';
   readonly opcoesQuantidadeValvulas = [
     { label: '1 Válvula', value: '1' },
     { label: '2 Válvulas', value: '2' },
@@ -131,9 +135,18 @@ export class HomePage implements OnInit, OnDestroy {
   private removidosPendentes = new Map<string, Set<number>>();
   private quantidadeValvulasPorNo = new Map<number, number>();
   private timersPulso = new Map<string, ReturnType<typeof setTimeout>>();
+  private nomesValvulas: Record<string, string> = {};
+  private timerPressaoNome?: ReturnType<typeof setTimeout>;
   private modoSubscription?: Subscription;
   private modoAnterior: Modo | null = null;
   private fazendaAnterior: number | null = null;
+
+  @ViewChild('nomeCanalInput')
+  set nomeCanalInput(input: ElementRef<HTMLInputElement> | undefined) {
+    if (!input) return;
+    input.nativeElement.focus();
+    input.nativeElement.select();
+  }
 
   constructor(
     private esp: EspService,
@@ -246,6 +259,7 @@ export class HomePage implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.hostEsp = this.esp.getHost();
+    this.carregarNomesValvulas();
 
     this.modoSubscription = combineLatest([this.modo.modo$, this.modo.fazenda$])
       .subscribe(([m, f]) => this.aoMudarModo(m, f));
@@ -292,6 +306,7 @@ export class HomePage implements OnInit, OnDestroy {
     this.modoSubscription?.unsubscribe();
     this.statusSubscription?.unsubscribe();
     this.relogioSubscription?.unsubscribe();
+    this.cancelarPressaoNomeCanal();
     this.timersPulso.forEach(timerId => clearTimeout(timerId));
     this.timersPulso.clear();
   }
@@ -445,6 +460,73 @@ export class HomePage implements OnInit, OnDestroy {
 
   letra(canal: number): string {
     return ['A', 'B', 'C', 'D'][canal - 1] ?? canal.toString();
+  }
+
+  nomeExibidoCanal(idNo: number, canal: Canal): string {
+    return this.nomesValvulas[chaveCanal(idNo, canal)] ?? `Válvula ${this.letra(canal)}`;
+  }
+
+  iniciarPressaoNomeCanal(idNo: number, canal: Canal): void {
+    this.cancelarPressaoNomeCanal();
+    this.timerPressaoNome = setTimeout(() => {
+      this.timerPressaoNome = undefined;
+      this.editandoNomeCanal = chaveCanal(idNo, canal);
+      this.rascunhoNomeCanal = this.nomeExibidoCanal(idNo, canal);
+      this.cdr.detectChanges();
+    }, TEMPO_PRESSAO_NOME_MS);
+  }
+
+  cancelarPressaoNomeCanal(): void {
+    if (this.timerPressaoNome !== undefined) {
+      clearTimeout(this.timerPressaoNome);
+      this.timerPressaoNome = undefined;
+    }
+  }
+
+  salvarNomeCanal(idNo: number, canal: Canal): void {
+    const chave = chaveCanal(idNo, canal);
+    if (this.editandoNomeCanal !== chave) return;
+
+    const nome = this.rascunhoNomeCanal.trim();
+    if (nome) this.nomesValvulas[chave] = nome;
+    else delete this.nomesValvulas[chave];
+
+    if (this.isBrowser) {
+      localStorage.setItem(NOMES_VALVULAS_STORAGE_KEY, JSON.stringify(this.nomesValvulas));
+    }
+    this.editandoNomeCanal = null;
+    this.cdr.detectChanges();
+  }
+
+  cancelarEdicaoNomeCanal(): void {
+    this.editandoNomeCanal = null;
+    this.cdr.detectChanges();
+  }
+
+  private carregarNomesValvulas(): void {
+    if (!this.isBrowser) return;
+
+    try {
+      const salvo = localStorage.getItem(NOMES_VALVULAS_STORAGE_KEY);
+      if (salvo === null) return;
+
+      const nomes: unknown = JSON.parse(salvo);
+      if (
+        typeof nomes !== 'object' ||
+        nomes === null ||
+        Array.isArray(nomes) ||
+        Object.entries(nomes).some(([chave, nome]) =>
+          !/^\d+:[1-4]$/.test(chave) || typeof nome !== 'string'
+        )
+      ) {
+        console.error(`Os nomes das válvulas em ${NOMES_VALVULAS_STORAGE_KEY} têm um formato inválido.`);
+        return;
+      }
+
+      this.nomesValvulas = nomes as Record<string, string>;
+    } catch (error) {
+      console.error(`Não foi possível ler os nomes das válvulas (${NOMES_VALVULAS_STORAGE_KEY}).`, error);
+    }
   }
 
   canaisVisiveis(valvula: ValvulaView): CanalView[] {

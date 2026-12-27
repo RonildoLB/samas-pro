@@ -68,6 +68,28 @@ ion-card-title {
   font-size: medium; /* Altere para o tamanho que preferir */
 }
 
+.nome-canal {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.nome-canal-input {
+  width: 100%;
+  padding: 0.2rem 0.35rem;
+  border: 1px solid #8a9ab8;
+  border-radius: 6px;
+  background: #fff;
+  color: #202124;
+  font: inherit;
+}
+
 .center {
   display: flex;
   justify-content: center;

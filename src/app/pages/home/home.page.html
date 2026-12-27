@@ -59,7 +59,28 @@
                     <div class="channel-title">
                       <div>
                         <ion-card-title style="font-weight: 600; font-size: 1.25rem; color: #202124; text-align: left;">
-                          Válvula  {{ letra(c.canal) }}
+                          @if (editandoNomeCanal === (valvula.id + ':' + c.canal)) {
+                            <input
+                              #nomeCanalInput
+                              class="nome-canal-input"
+                              type="text"
+                              [(ngModel)]="rascunhoNomeCanal"
+                              [attr.aria-label]="'Novo nome da válvula ' + letra(c.canal)"
+                              (keydown.enter)="salvarNomeCanal(valvula.id, c.canal)"
+                              (keydown.escape)="cancelarEdicaoNomeCanal()"
+                              (blur)="cancelarEdicaoNomeCanal()"
+                            >
+                          } @else {
+                            <button
+                              type="button"
+                              class="nome-canal"
+                              [attr.aria-label]="'Pressione e segure para alterar ' + nomeExibidoCanal(valvula.id, c.canal)"
+                              (pointerdown)="iniciarPressaoNomeCanal(valvula.id, c.canal)"
+                              (pointerup)="cancelarPressaoNomeCanal()"
+                              (pointercancel)="cancelarPressaoNomeCanal()"
+                              (pointerleave)="cancelarPressaoNomeCanal()"
+                            >{{ nomeExibidoCanal(valvula.id, c.canal) }}</button>
+                          }
                         </ion-card-title>
 
                         <ion-card-subtitle [class.card-subtitle-off]="c.estado"
